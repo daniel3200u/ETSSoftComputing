@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Footwear Warehouse Order Picking Route Generator</title>
+<meta name="claude:search" content="Aplikasi web untuk mengoptimasi rute order picking di gudang sepatu. Pengguna memilih storage lewat isian atau denah gudang, lalu membandingkan rute awal, Nearest Neighbor, Genetic Algorithm, Simulated Annealing, dan Ant Colony Optimization beserta grafik konvergensi. Mirip aplikasi route planner atau warehouse picking optimizer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#000;--panel:#e9eded;--bd:#000;--block:#ced4d9;--card:#ced4d8;--dash:#8a9096;--grid:#c9ced2;--ph:.3;--green:#1d9762;--blue:#0062ff;--red:#f20f40;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.view{display:none;min-height:100vh}.view.on{display:block}
+h1{font-weight:700;text-transform:uppercase;text-align:center;font-size:clamp(22px,3.9vw,56px);line-height:1.2;margin:0;padding:clamp(16px,3vw,48px) 12px 0}
+.main{text-align:center;padding-bottom:60px}
+.lbl{font-weight:500;font-size:clamp(17px,2.8vw,40px);margin:clamp(28px,5vw,72px) 12px clamp(14px,2vw,28px)}
+.row{display:flex;flex-wrap:wrap;gap:clamp(10px,1.6vw,24px) clamp(14px,3vw,44px);align-items:center;justify-content:center;padding:0 12px}
+.fields{display:flex;align-items:center;gap:clamp(6px,1.1vw,16px)}
+.fields input{background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:10px;font:400 clamp(16px,2.8vw,40px) Inter,sans-serif;text-align:center;padding:clamp(5px,.8vw,12px) clamp(6px,1.1vw,16px);outline:none}
+.fields input::placeholder{color:var(--fg);opacity:var(--ph)}
+.fields input:focus{box-shadow:0 0 0 3px rgba(0,98,255,.35)}
+#f1{width:clamp(58px,6.8vw,98px)}#f2{width:clamp(80px,9.2vw,132px)}#f3{width:clamp(80px,8.8vw,126px)}
+.dash{width:clamp(8px,1.1vw,16px);height:2px;background:var(--fg)}
+.btn{border:0;border-radius:10px;color:#fff;font:500 clamp(16px,2.8vw,40px) Inter,sans-serif;padding:clamp(5px,.8vw,12px) clamp(10px,1.1vw,16px);cursor:pointer;display:inline-flex;align-items:center;gap:clamp(10px,1.7vw,24px)}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}
+.green{background:var(--green)}.blue{background:var(--blue)}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(3px,.2vw,4px);width:clamp(22px,3.5vw,50px)}.grid4 i{display:block;aspect-ratio:1;background:#fff;border-radius:3px}
+#msg{min-height:1.6em;margin:12px 12px 0;color:#d6204a;font-size:clamp(13px,1.4vw,18px)}
+.sel{margin:clamp(10px,2vw,28px) clamp(8px,1.4vw,20px) 0}
+.chips{background:var(--panel);border:1px solid var(--bd);border-radius:20px;padding:clamp(10px,1.4vw,20px);display:flex;flex-wrap:wrap;gap:clamp(6px,.8vw,11px);text-align:left;max-height:50vh;overflow:auto}
+.chip{background:var(--bg);border:1px solid var(--bd);border-radius:72px;display:flex;align-items:center;gap:clamp(10px,1.7vw,24px);padding:clamp(4px,.8vw,12px) clamp(14px,2.2vw,32px);font-size:clamp(16px,2.8vw,40px)}
+.chip button{all:unset;cursor:pointer;width:clamp(14px,1.9vw,27px);height:clamp(14px,1.9vw,27px);position:relative}
+.chip button::before,.chip button::after{content:"";position:absolute;left:0;right:0;top:50%;height:3px;border-radius:2px;background:var(--fg);transform:rotate(45deg)}.chip button::after{transform:rotate(-45deg)}
+.allx{font-weight:500;font-size:clamp(17px,2.8vw,40px)}.allx a{font-size:.4em;font-weight:400;opacity:.6;cursor:pointer;margin-left:.8em;text-decoration:underline}
+#gen{margin-top:clamp(16px,2.4vw,34px)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:clamp(14px,2.9vw,42px) clamp(14px,6.9vw,100px) 8px;gap:12px;position:relative}
+.back{all:unset;cursor:pointer;width:clamp(34px,3.3vw,48px);height:clamp(34px,3.3vw,48px);flex:none}
+.back svg{width:100%;height:100%;display:block}
+.ttl{font-weight:500;font-size:clamp(18px,2.8vw,40px);text-align:center;flex:1}
+.ok{padding:clamp(4px,.6vw,9px) clamp(10px,1.2vw,18px)}.ok svg{width:.7em;height:.7em}
+.cnt{font-size:clamp(12px,1.1vw,15px);text-align:center;opacity:.6;margin-bottom:4px}
+.tabs{display:flex;background:#000;border-radius:999px;padding:clamp(3px,.4vw,6px);gap:clamp(2px,.4vw,6px);flex-wrap:wrap;justify-content:center}
+.tab{all:unset;cursor:pointer;color:#fff;font:500 clamp(14px,2vw,28px) Inter,sans-serif;padding:clamp(3px,.5vw,8px) clamp(10px,1.4vw,20px);border-radius:999px}
+.tab.on{background:#fff;color:#000}
+.stagewrap{overflow-x:auto;padding:0 clamp(4px,1vw,14px)}
+.stage{position:relative;container-type:inline-size;width:100%;min-width:760px;max-width:1400px;margin:0 auto}
+.stage svg{display:block;width:100%;height:auto}
+.stage svg text{font-family:Inter,sans-serif;pointer-events:none;user-select:none}
+.sb{cursor:pointer}.sb:hover{stroke:var(--fg);stroke-width:1}
+.info{position:absolute;left:58%;right:2%;bottom:3%;top:68%;background:var(--card);border-radius:12px;padding:1.2cqw 1.4cqw;overflow:auto;font-weight:500;font-size:clamp(11px,1.55cqw,20px)}
+.info p{margin:0 0 .5em}
+.ic{display:flex;flex-wrap:wrap;gap:4px}
+.ic span{background:var(--bg);border:.75px solid var(--bd);border-radius:39px;display:flex;align-items:center;gap:4px;padding:0 5px 0 3px;font-size:1em;white-space:nowrap}
+.ic b{background:var(--blue);color:#fff;border-radius:50%;min-width:1.1em;height:1.1em;font-size:.85em;font-weight:500;display:grid;place-items:center;padding:0 2px}
+.chartwrap{max-width:1146px;margin:clamp(20px,3vw,40px) auto 60px;padding:0 12px}
+.chartwrap h2{font-weight:500;font-size:clamp(18px,2.8vw,40px);text-align:center;margin:0 0 12px}
+.chartwrap svg{width:100%;height:auto;display:block}
+.chartwrap text{font-family:Inter,sans-serif;fill:var(--fg)}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:9}
+#ov.on{display:grid}
+.box{background:var(--bg);border-radius:16px;padding:28px 32px;width:min(92vw,420px);text-align:center}
+.bar{height:10px;background:var(--panel);border-radius:9px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+</style>
+</head>
+<body>
+<section class="view on" id="v-main"><div class="main">
+ <h1>Footwear Manufacturing Warehouse<br>Order Picking Route Generator</h1>
+ <p class="lbl">Masukkan storage yang harus dikunjungi</p>
+ <div class="row">
+  <div class="fields"><input id="f1" placeholder="A-R" maxlength="1" autocomplete="off" aria-label="Huruf storage"><i class="dash"></i><input id="f2" placeholder="01-24" maxlength="2" inputmode="numeric" autocomplete="off" aria-label="Nomor lorong"><i class="dash"></i><input id="f3" placeholder="11-13" maxlength="2" inputmode="numeric" autocomplete="off" aria-label="Level"></div>
+  <button class="btn green" id="add">Tambahkan</button>
+ </div>
+ <div class="row" style="margin-top:clamp(10px,1.6vw,24px)"><button class="btn blue" id="lay">Pilih lewat layout <span class="grid4"><i></i><i></i><i></i><i></i></span></button></div>
+ <div id="msg" role="status"></div>
+ <div id="selwrap" style="display:none"><p class="lbl" style="margin-top:clamp(12px,2.4vw,34px)" id="sellbl">Storage yang harus dikunjungi:</p><div class="sel"><div class="chips" id="chips"></div></div><button class="btn green" id="gen">Generate rute</button></div>
+</div></section>
+
+<section class="view" id="v-lay">
+ <div class="top"><button class="back" id="lb" aria-label="Kembali"></button><div class="ttl">Klik untuk pilih storage</div><button class="btn green ok" id="lok">OK <svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+ <div class="cnt" id="lcnt"></div>
+ <div class="stagewrap"><div class="stage" id="lstage"></div></div>
+</section>
+
+<section class="view" id="v-res">
+ <div class="top"><button class="back" id="rb" aria-label="Kembali"></button><div class="tabs" id="tabs"></div><span style="width:clamp(34px,3.3vw,48px)"></span></div>
+ <div class="stagewrap"><div class="stage" id="rstage"></div></div>
+ <div class="chartwrap" id="chart"></div>
+</section>
+
+<div id="ov"><div class="box"><div id="ovt" style="font-weight:500">Menghitung rute…</div><div class="bar"><i id="ovb"></i></div></div></div>
+
+<script>
+const STORAGE_RAW=[["A-14-11",368,0],["A-14-12",352,0],["A-14-13",336,0],["A-16-11",318,0],["A-16-12",302,0],["A-16-13",286,0],["A-18-11",268,0],["A-18-12",252,0],["A-18-13",236,0],["A-20-11",218,0],["A-20-12",202,0],["A-20-13",186,0],["A-22-11",168,0],["A-22-12",152,0],["A-22-13",136,0],["A-24-11",118,0],["A-24-12",102,0],["A-24-13",86,0],["B-13-11",368,32],["B-13-12",352,32],["B-13-13",336,32],["B-14-11",368,90],["B-14-12",352,90],["B-14-13",336,90],["B-15-11",318,32],["B-15-12",302,32],["B-15-13",286,32],["B-16-11",318,90],["B-16-12",302,90],["B-16-13",286,90],["B-17-11",268,32],["B-17-12",252,32],["B-17-13",236,32],["B-18-11",268,90],["B-18-12",252,90],["B-18-13",236,90],["B-19-11",218,32],["B-19-12",202,32],["B-19-13",186,32],["B-20-11",218,90],["B-20-12",202,90],["B-20-13",186,90],["B-21-11",168,32],["B-21-12",152,32],["B-21-13",136,32],["B-22-11",168,90],["B-22-12",152,90],["B-22-13",136,90],["B-23-11",118,32],["B-23-12",102,32],["B-23-13",86,32],["B-24-11",118,90],["B-24-12",102,90],["B-24-13",86,90],["C-13-11",368,122],["C-13-12",352,122],["C-13-13",336,122],["C-14-11",368,180],["C-14-12",352,180],["C-14-13",336,180],["C-15-11",318,122],["C-15-12",302,122],["C-15-13",286,122],["C-16-11",318,180],["C-16-12",302,180],["C-16-13",286,180],["C-17-11",268,122],["C-17-12",252,122],["C-17-13",236,122],["C-18-11",268,180],["C-18-12",252,180],["C-18-13",236,180],["C-19-11",218,122],["C-19-12",202,122],["C-19-13",186,122],["C-20-11",218,180],["C-20-12",202,180],["C-20-13",186,180],["C-21-11",168,122],["C-21-12",152,122],["C-21-13",136,122],["C-22-11",168,180],["C-22-12",152,180],["C-22-13",136,180],["C-23-11",118,122],["C-23-12",102,122],["C-23-13",86,122],["C-24-11",118,180],["C-24-12",102,180],["C-24-13",86,180],["D-13-11",368,212],["D-13-12",352,212],["D-13-13",336,212],["D-14-11",368,270],["D-14-12",352,270],["D-14-13",336,270],["D-15-11",318,212],["D-15-12",302,212],["D-15-13",286,212],["D-16-11",318,270],["D-16-12",302,270],["D-16-13",286,270],["D-17-11",268,212],["D-17-12",252,212],["D-17-13",236,212],["D-18-11",268,270],["D-18-12",252,270],["D-18-13",236,270],["D-19-11",218,212],["D-19-12",202,212],["D-19-13",186,212],["D-20-11",218,270],["D-20-12",202,270],["D-20-13",186,270],["D-21-11",168,212],["D-21-12",152,212],["D-21-13",136,212],["D-22-11",168,270],["D-22-12",152,270],["D-22-13",136,270],["D-23-11",118,212],["D-23-12",102,212],["D-23-13",86,212],["D-24-11",118,270],["D-24-12",102,270],["D-24-13",86,270],["E-13-11",368,302],["E-13-12",352,302],["E-13-13",336,302],["E-14-11",368,360],["E-14-12",352,360],["E-14-13",336,360],["E-15-11",318,302],["E-15-12",302,302],["E-15-13",286,302],["E-16-11",318,360],["E-16-12",302,360],["E-16-13",286,360],["E-17-11",268,302],["E-17-12",252,302],["E-17-13",236,302],["E-18-11",268,360],["E-18-12",252,360],["E-18-13",236,360],["E-19-11",218,302],["E-19-12",202,302],["E-19-13",186,302],["E-20-11",218,360],["E-20-12",202,360],["E-20-13",186,360],["E-21-11",168,302],["E-21-12",152,302],["E-21-13",136,302],["E-22-11",168,360],["E-22-12",152,360],["E-22-13",136,360],["E-23-11",118,302],["E-23-12",102,302],["E-23-13",86,302],["E-24-11",118,360],["E-24-12",102,360],["E-24-13",86,360],["F-13-11",368,392],["F-13-12",352,392],["F-13-13",336,392],["F-14-11",368,450],["F-14-12",352,450],["F-14-13",336,450],["F-15-11",318,392],["F-15-12",302,392],["F-15-13",286,392],["F-16-11",318,450],["F-16-12",302,450],["F-16-13",286,450],["F-17-11",268,392],["F-17-12",252,392],["F-17-13",236,392],["F-18-11",268,450],["F-18-12",252,450],["F-18-13",236,450],["F-19-11",218,392],["F-19-12",202,392],["F-19-13",186,392],["F-20-11",218,450],["F-20-12",202,450],["F-20-13",186,450],["F-21-11",168,392],["F-21-12",152,392],["F-21-13",136,392],["F-22-11",168,450],["F-22-12",152,450],["F-22-13",136,450],["F-23-11",118,392],["F-23-12",102,392],["F-23-13",86,392],["F-24-11",118,450],["F-24-12",102,450],["F-24-13",86,450],["G-13-11",368,482],["G-13-12",352,482],["G-13-13",336,482],["G-15-11",318,482],["G-15-12",302,482],["G-15-13",286,482],["G-17-11",268,482],["G-17-12",252,482],["G-17-13",236,482],["G-19-11",218,482],["G-19-12",202,482],["G-19-13",186,482],["G-21-11",168,482],["G-21-12",152,482],["G-21-13",136,482],["G-23-11",118,482],["G-23-12",102,482],["G-23-13",86,482],["H-02-11",666,688],["H-02-12",650,688],["H-02-13",634,688],["H-04-11",616,688],["H-04-12",600,688],["H-04-13",584,688],["H-06-11",566,688],["H-06-12",550,688],["H-06-13",534,688],["H-08-11",516,688],["H-08-12",500,688],["H-08-13",484,688],["H-10-11",466,688],["H-10-12",450,688],["H-10-13",434,688],["H-14-11",368,540],["H-14-12",352,540],["H-14-13",336,540],["H-16-11",318,540],["H-16-12",302,540],["H-16-13",286,540],["H-18-11",268,540],["H-18-12",252,540],["H-18-13",236,540],["H-20-11",218,540],["H-20-12",202,540],["H-20-13",186,540],["H-22-11",168,540],["H-22-12",152,540],["H-22-13",136,540],["H-24-11",118,540],["H-24-12",102,540],["H-24-13",86,540],["I-01-11",666,720],["I-01-12",650,720],["I-01-13",634,720],["I-02-11",666,778],["I-02-12",650,778],["I-02-13",634,778],["I-03-11",616,720],["I-03-12",600,720],["I-03-13",584,720],["I-04-11",616,778],["I-04-12",600,778],["I-04-13",584,778],["I-05-11",566,720],["I-05-12",550,720],["I-05-13",534,720],["I-06-11",566,778],["I-06-12",550,778],["I-06-13",534,778],["I-07-11",516,720],["I-07-12",500,720],["I-07-13",484,720],["I-08-11",516,778],["I-08-12",500,778],["I-08-13",484,778],["I-09-11",466,720],["I-09-12",450,720],["I-09-13",434,720],["I-10-11",466,778],["I-10-12",450,778],["I-10-13",434,778],["I-13-11",368,572],["I-13-12",352,572],["I-13-13",336,572],["I-14-11",368,688],["I-14-12",352,688],["I-14-13",336,688],["I-15-11",318,572],["I-15-12",302,572],["I-15-13",286,572],["I-16-11",318,688],["I-16-12",302,688],["I-16-13",286,688],["I-17-11",268,572],["I-17-12",252,572],["I-17-13",236,572],["I-18-11",268,688],["I-18-12",252,688],["I-18-13",236,688],["I-19-11",218,572],["I-19-12",202,572],["I-19-13",186,572],["I-20-11",218,688],["I-20-12",202,688],["I-20-13",186,688],["I-21-11",168,572],["I-21-12",152,572],["I-21-13",136,572],["I-22-11",168,688],["I-22-12",152,688],["I-22-13",136,688],["I-23-11",118,572],["I-23-12",102,572],["I-23-13",86,572],["I-24-11",118,688],["I-24-12",102,688],["I-24-13",86,688],["J-01-11",666,810],["J-01-12",650,810],["J-01-13",634,810],["J-02-11",666,868],["J-02-12",650,868],["J-02-13",634,868],["J-03-11",616,810],["J-03-12",600,810],["J-03-13",584,810],["J-04-11",616,868],["J-04-12",600,868],["J-04-13",584,868],["J-05-11",566,810],["J-05-12",550,810],["J-05-13",534,810],["J-06-11",566,868],["J-06-12",550,868],["J-06-13",534,868],["J-07-11",516,810],["J-07-12",500,810],["J-07-13",484,810],["J-08-11",516,868],["J-08-12",500,868],["J-08-13",484,868],["J-09-11",466,810],["J-09-12",450,810],["J-09-13",434,810],["J-10-11",466,868],["J-10-12",450,868],["J-10-13",434,868],["J-13-11",368,720],["J-13-12",352,720],["J-13-13",336,720],["J-14-11",368,778],["J-14-12",352,778],["J-14-13",336,778],["J-15-11",318,720],["J-15-12",302,720],["J-15-13",286,720],["J-16-11",318,778],["J-16-12",302,778],["J-16-13",286,778],["J-17-11",268,720],["J-17-12",252,720],["J-17-13",236,720],["J-18-11",268,778],["J-18-12",252,778],["J-18-13",236,778],["J-19-11",218,720],["J-19-12",202,720],["J-19-13",186,720],["J-20-11",218,778],["J-20-12",202,778],["J-20-13",186,778],["J-21-11",168,720],["J-21-12",152,720],["J-21-13",136,720],["J-22-11",168,778],["J-22-12",152,778],["J-22-13",136,778],["J-23-11",118,720],["J-23-12",102,720],["J-23-13",86,720],["J-24-11",118,778],["J-24-12",102,778],["J-24-13",86,778],["K-01-11",666,900],["K-01-12",650,900],["K-01-13",634,900],["K-02-11",666,958],["K-02-12",650,958],["K-02-13",634,958],["K-03-11",616,900],["K-03-12",600,900],["K-03-13",584,900],["K-04-11",616,958],["K-04-12",600,958],["K-04-13",584,958],["K-05-11",566,900],["K-05-12",550,900],["K-05-13",534,900],["K-06-11",566,958],["K-06-12",550,958],["K-06-13",534,958],["K-07-11",516,900],["K-07-12",500,900],["K-07-13",484,900],["K-08-11",516,958],["K-08-12",500,958],["K-08-13",484,958],["K-09-11",466,900],["K-09-12",450,900],["K-09-13",434,900],["K-10-11",466,958],["K-10-12",450,958],["K-10-13",434,958],["K-13-11",368,810],["K-13-12",352,810],["K-13-13",336,810],["K-14-11",368,868],["K-14-12",352,868],["K-14-13",336,868],["K-15-11",318,810],["K-15-12",302,810],["K-15-13",286,810],["K-16-11",318,868],["K-16-12",302,868],["K-16-13",286,868],["K-17-11",268,810],["K-17-12",252,810],["K-17-13",236,810],["K-18-11",268,868],["K-18-12",252,868],["K-18-13",236,868],["K-19-11",218,810],["K-19-12",202,810],["K-19-13",186,810],["K-20-11",218,868],["K-20-12",202,868],["K-20-13",186,868],["K-21-11",168,810],["K-21-12",152,810],["K-21-13",136,810],["K-22-11",168,868],["K-22-12",152,868],["K-22-13",136,868],["K-23-11",118,810],["K-23-12",102,810],["K-23-13",86,810],["K-24-11",118,868],["K-24-12",102,868],["K-24-13",86,868],["L-01-11",666,990],["L-01-12",650,990],["L-01-13",634,990],["L-02-11",666,1048],["L-02-12",650,1048],["L-02-13",634,1048],["L-03-11",616,990],["L-03-12",600,990],["L-03-13",584,990],["L-04-11",616,1048],["L-04-12",600,1048],["L-04-13",584,1048],["L-05-11",566,990],["L-05-12",550,990],["L-05-13",534,990],["L-06-11",566,1048],["L-06-12",550,1048],["L-06-13",534,1048],["L-07-11",516,990],["L-07-12",500,990],["L-07-13",484,990],["L-08-11",516,1048],["L-08-12",500,1048],["L-08-13",484,1048],["L-09-11",466,990],["L-09-12",450,990],["L-09-13",434,990],["L-10-11",466,1048],["L-10-12",450,1048],["L-10-13",434,1048],["L-13-11",368,900],["L-13-12",352,900],["L-13-13",336,900],["L-14-11",368,958],["L-14-12",352,958],["L-14-13",336,958],["L-15-11",318,900],["L-15-12",302,900],["L-15-13",286,900],["L-16-11",318,958],["L-16-12",302,958],["L-16-13",286,958],["L-17-11",268,900],["L-17-12",252,900],["L-17-13",236,900],["L-18-11",268,958],["L-18-12",252,958],["L-18-13",236,958],["L-19-11",218,900],["L-19-12",202,900],["L-19-13",186,900],["L-20-11",218,958],["L-20-12",202,958],["L-20-13",186,958],["L-21-11",168,900],["L-21-12",152,900],["L-21-13",136,900],["L-22-11",168,958],["L-22-12",152,958],["L-22-13",136,958],["L-23-11",118,900],["L-23-12",102,900],["L-23-13",86,900],["L-24-11",118,958],["L-24-12",102,958],["L-24-13",86,958],["M-01-11",666,1080],["M-01-12",650,1080],["M-01-13",634,1080],["M-02-11",666,1138],["M-02-12",650,1138],["M-02-13",634,1138],["M-03-11",616,1080],["M-03-12",600,1080],["M-03-13",584,1080],["M-04-11",616,1138],["M-04-12",600,1138],["M-04-13",584,1138],["M-05-11",566,1080],["M-05-12",550,1080],["M-05-13",534,1080],["M-06-11",566,1138],["M-06-12",550,1138],["M-06-13",534,1138],["M-07-11",516,1080],["M-07-12",500,1080],["M-07-13",484,1080],["M-08-11",516,1138],["M-08-12",500,1138],["M-08-13",484,1138],["M-09-11",466,1080],["M-09-12",450,1080],["M-09-13",434,1080],["M-10-11",466,1138],["M-10-12",450,1138],["M-10-13",434,1138],["M-13-11",368,990],["M-13-12",352,990],["M-13-13",336,990],["M-14-11",368,1048],["M-14-12",352,1048],["M-14-13",336,1048],["M-15-11",318,990],["M-15-12",302,990],["M-15-13",286,990],["M-16-11",318,1048],["M-16-12",302,1048],["M-16-13",286,1048],["M-17-11",268,990],["M-17-12",252,990],["M-17-13",236,990],["M-18-11",268,1048],["M-18-12",252,1048],["M-18-13",236,1048],["M-19-11",218,990],["M-19-12",202,990],["M-19-13",186,990],["M-20-11",218,1048],["M-20-12",202,1048],["M-20-13",186,1048],["M-21-11",168,990],["M-21-12",152,990],["M-21-13",136,990],["M-22-11",168,1048],["M-22-12",152,1048],["M-22-13",136,1048],["M-23-11",118,990],["M-23-12",102,990],["M-23-13",86,990],["M-24-11",118,1048],["M-24-12",102,1048],["M-24-13",86,1048],["N-01-11",666,1170],["N-01-12",650,1170],["N-01-13",634,1170],["N-02-11",666,1228],["N-02-12",650,1228],["N-02-13",634,1228],["N-03-11",616,1170],["N-03-12",600,1170],["N-03-13",584,1170],["N-04-11",616,1228],["N-04-12",600,1228],["N-04-13",584,1228],["N-05-11",566,1170],["N-05-12",550,1170],["N-05-13",534,1170],["N-06-11",566,1228],["N-06-12",550,1228],["N-06-13",534,1228],["N-07-11",516,1170],["N-07-12",500,1170],["N-07-13",484,1170],["N-08-11",516,1228],["N-08-12",500,1228],["N-08-13",484,1228],["N-09-11",466,1170],["N-09-12",450,1170],["N-09-13",434,1170],["N-10-11",466,1228],["N-10-12",450,1228],["N-10-13",434,1228],["N-13-11",368,1080],["N-13-12",352,1080],["N-13-13",336,1080],["N-14-11",368,1138],["N-14-12",352,1138],["N-14-13",336,1138],["N-15-11",318,1080],["N-15-12",302,1080],["N-15-13",286,1080],["N-16-11",318,1138],["N-16-12",302,1138],["N-16-13",286,1138],["N-17-11",268,1080],["N-17-12",252,1080],["N-17-13",236,1080],["N-18-11",268,1138],["N-18-12",252,1138],["N-18-13",236,1138],["N-19-11",218,1080],["N-19-12",202,1080],["N-19-13",186,1080],["N-20-11",218,1138],["N-20-12",202,1138],["N-20-13",186,1138],["N-21-11",168,1080],["N-21-12",152,1080],["N-21-13",136,1080],["N-22-11",168,1138],["N-22-12",152,1138],["N-22-13",136,1138],["N-23-11",118,1080],["N-23-12",102,1080],["N-23-13",86,1080],["N-24-11",118,1138],["N-24-12",102,1138],["N-24-13",86,1138],["O-01-11",666,1260],["O-01-12",650,1260],["O-01-13",634,1260],["O-02-11",666,1318],["O-02-12",650,1318],["O-02-13",634,1318],["O-03-11",616,1260],["O-03-12",600,1260],["O-03-13",584,1260],["O-04-11",616,1318],["O-04-12",600,1318],["O-04-13",584,1318],["O-05-11",566,1260],["O-05-12",550,1260],["O-05-13",534,1260],["O-06-11",566,1318],["O-06-12",550,1318],["O-06-13",534,1318],["O-07-11",516,1260],["O-07-12",500,1260],["O-07-13",484,1260],["O-08-11",516,1318],["O-08-12",500,1318],["O-08-13",484,1318],["O-09-11",466,1260],["O-09-12",450,1260],["O-09-13",434,1260],["O-10-11",466,1318],["O-10-12",450,1318],["O-10-13",434,1318],["O-13-11",368,1170],["O-13-12",352,1170],["O-13-13",336,1170],["O-14-11",368,1228],["O-14-12",352,1228],["O-14-13",336,1228],["O-15-11",318,1170],["O-15-12",302,1170],["O-15-13",286,1170],["O-16-11",318,1228],["O-16-12",302,1228],["O-16-13",286,1228],["O-17-11",268,1170],["O-17-12",252,1170],["O-17-13",236,1170],["O-18-11",268,1228],["O-18-12",252,1228],["O-18-13",236,1228],["O-19-11",218,1170],["O-19-12",202,1170],["O-19-13",186,1170],["O-20-11",218,1228],["O-20-12",202,1228],["O-20-13",186,1228],["O-21-11",168,1170],["O-21-12",152,1170],["O-21-13",136,1170],["O-22-11",168,1228],["O-22-12",152,1228],["O-22-13",136,1228],["O-23-11",118,1170],["O-23-12",102,1170],["O-23-13",86,1170],["O-24-11",118,1228],["O-24-12",102,1228],["O-24-13",86,1228],["P-01-11",666,1350],["P-01-12",650,1350],["P-01-13",634,1350],["P-02-11",666,1408],["P-02-12",650,1408],["P-02-13",634,1408],["P-03-11",616,1350],["P-03-12",600,1350],["P-03-13",584,1350],["P-04-11",616,1408],["P-04-12",600,1408],["P-04-13",584,1408],["P-05-11",566,1350],["P-05-12",550,1350],["P-05-13",534,1350],["P-06-11",566,1408],["P-06-12",550,1408],["P-06-13",534,1408],["P-07-11",516,1350],["P-07-12",500,1350],["P-07-13",484,1350],["P-08-11",516,1408],["P-08-12",500,1408],["P-08-13",484,1408],["P-09-11",466,1350],["P-09-12",450,1350],["P-09-13",434,1350],["P-10-11",466,1408],["P-10-12",450,1408],["P-10-13",434,1408],["P-13-11",368,1260],["P-13-12",352,1260],["P-13-13",336,1260],["P-14-11",368,1318],["P-14-12",352,1318],["P-14-13",336,1318],["P-15-11",318,1260],["P-15-12",302,1260],["P-15-13",286,1260],["P-16-11",318,1318],["P-16-12",302,1318],["P-16-13",286,1318],["P-17-11",268,1260],["P-17-12",252,1260],["P-17-13",236,1260],["P-18-11",268,1318],["P-18-12",252,1318],["P-18-13",236,1318],["P-19-11",218,1260],["P-19-12",202,1260],["P-19-13",186,1260],["P-20-11",218,1318],["P-20-12",202,1318],["P-20-13",186,1318],["P-21-11",168,1260],["P-21-12",152,1260],["P-21-13",136,1260],["P-22-11",168,1318],["P-22-12",152,1318],["P-22-13",136,1318],["P-23-11",118,1260],["P-23-12",102,1260],["P-23-13",86,1260],["P-24-11",118,1318],["P-24-12",102,1318],["P-24-13",86,1318],["Q-01-11",666,1440],["Q-01-12",650,1440],["Q-01-13",634,1440],["Q-03-11",616,1440],["Q-03-12",600,1440],["Q-03-13",584,1440],["Q-05-11",566,1440],["Q-05-12",550,1440],["Q-05-13",534,1440],["Q-07-11",516,1440],["Q-07-12",500,1440],["Q-07-13",484,1440],["Q-09-11",466,1440],["Q-09-12",450,1440],["Q-09-13",434,1440],["Q-13-11",368,1350],["Q-13-12",352,1350],["Q-13-13",336,1350],["Q-14-11",368,1408],["Q-14-12",352,1408],["Q-14-13",336,1408],["Q-15-11",318,1350],["Q-15-12",302,1350],["Q-15-13",286,1350],["Q-16-11",318,1408],["Q-16-12",302,1408],["Q-16-13",286,1408],["Q-17-11",268,1350],["Q-17-12",252,1350],["Q-17-13",236,1350],["Q-18-11",268,1408],["Q-18-12",252,1408],["Q-18-13",236,1408],["Q-19-11",218,1350],["Q-19-12",202,1350],["Q-19-13",186,1350],["Q-20-11",218,1408],["Q-20-12",202,1408],["Q-20-13",186,1408],["Q-21-11",168,1350],["Q-21-12",152,1350],["Q-21-13",136,1350],["Q-22-11",168,1408],["Q-22-12",152,1408],["Q-22-13",136,1408],["Q-23-11",118,1350],["Q-23-12",102,1350],["Q-23-13",86,1350],["Q-24-11",118,1408],["Q-24-12",102,1408],["Q-24-13",86,1408],["R-13-11",368,1440],["R-13-12",352,1440],["R-13-13",336,1440],["R-15-11",318,1440],["R-15-12",302,1440],["R-15-13",286,1440],["R-17-11",268,1440],["R-17-12",252,1440],["R-17-13",236,1440],["R-19-11",218,1440],["R-19-12",202,1440],["R-19-13",186,1440],["R-21-11",168,1440],["R-21-12",152,1440],["R-21-13",136,1440],["R-23-11",118,1440],["R-23-12",102,1440],["R-23-13",86,1440]];
+const NAV_RAW=[["LC-01",66.0,-29.0],["LC-02",66.0,61.0],["LC-03",66.0,151.0],["LC-04",66.0,241.0],["LC-05",66.0,331.0],["LC-06",66.0,421.0],["LC-07",66.0,511.0],["LC-08",66.0,631.0],["LC-09",66.0,751.0],["LC-10",66.0,841.0],["LC-11",66.0,931.0],["LC-12",66.0,1021.0],["LC-13",66.0,1111.0],["LC-14",66.0,1201.0],["LC-15",66.0,1291.0],["LC-16",66.0,1381.0],["LC-17",66.0,1471.0],["CC-17",403.0,1471.0],["CC-16",403.0,1381.0],["CC-15",403.0,1291.0],["CC-14",403.0,1201.0],["CC-13",403.0,1111.0],["CC-12",403.0,1021.0],["CC-11",403.0,931.0],["CC-10",403.0,841.0],["CC-09",403.0,751.0],["CC-08",403.0,631.0],["CC-07",403.0,511.0],["CC-06",403.0,421.0],["CC-05",403.0,331.0],["CC-04",403.0,241.0],["CC-03",403.0,151.0],["CC-02",403.0,61.0],["CC-01",403.0,-29.0],["RC-17",686.0,1471.0],["RC-16",686.0,1381.0],["RC-15",686.0,1291.0],["RC-14",686.0,1201.0],["RC-13",686.0,1111.0],["RC-12",686.0,1021.0],["RC-11",686.0,931.0],["RC-10",686.0,841.0],["RC-09",686.0,751.0],["RC-08",686.0,631.0]];
+
+/* ===== Graf lorong (port dari notebook) ===== */
+const NAV = {};
+for (const [l, x, y] of NAV_RAW) NAV[l] = [x, y];
+const LABELS = Object.keys(NAV);
+const IDX = {};
+LABELS.forEach((l, i) => { IDX[l] = i; });
+const XS = {};
+for (const l of LABELS) { const p = l.split('-')[0]; if (!(p in XS)) XS[p] = NAV[l][0]; }
+
+const ADJ = (() => {
+  const adj = LABELS.map(() => []);
+  const edge = (a, b) => {
+    const d = Math.abs(NAV[a][0] - NAV[b][0]) + Math.abs(NAV[a][1] - NAV[b][1]);
+    adj[IDX[a]].push([IDX[b], d]); adj[IDX[b]].push([IDX[a], d]);
+  };
+  for (const g of ['LC', 'CC', 'RC']) {
+    const ls = LABELS.filter(l => l.startsWith(g)).sort((a, b) => NAV[a][1] - NAV[b][1]);
+    for (let i = 0; i < ls.length - 1; i++) edge(ls[i], ls[i + 1]);
+  }
+  const ys = new Map();
+  for (const l of LABELS) { const y = NAV[l][1]; if (!ys.has(y)) ys.set(y, {}); ys.get(y)[l.slice(0, 2)] = l; }
+  for (const [, d] of ys) {
+    if (d.LC && d.CC) edge(d.LC, d.CC);
+    if (d.CC && d.RC) edge(d.CC, d.RC);
+  }
+  return adj;
+})();
+
+const D_MATRIX = (() => {
+  const n = ADJ.length;
+  const D = Array.from({ length: n }, () => new Array(n).fill(Infinity));
+  for (let i = 0; i < n; i++) { D[i][i] = 0; for (const [j, w] of ADJ[i]) D[i][j] = Math.min(D[i][j], w); }
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+    if (D[i][k] + D[k][j] < D[i][j]) D[i][j] = D[i][k] + D[k][j];
+  return D;
+})();
+
+const AISLE_Y = [...new Set(LABELS.map(l => NAV[l][1]))].sort((a, b) => a - b);
+const NAV_AT = {};
+for (const l of LABELS) NAV_AT[l.slice(0, 2) + '|' + NAV[l][1]] = l;
+
+function access(x, y) {
+  let ya = AISLE_Y[0];
+  for (const a of AISLE_Y) if (Math.abs(a - y) < Math.abs(ya - y)) ya = a;
+  const [g1, g2] = x < XS.CC ? ['LC', 'CC'] : ['CC', 'RC'];
+  return [ya, 0, NAV_AT[g1 + '|' + ya], NAV_AT[g2 + '|' + ya]];
+}
+
+/* Matriks jarak: titik kunjungan 0..n-1, depot = n */
+function getDistanceMatrix(pts, depot) {
+  const all = pts.concat([depot]);
+  const n = all.length;
+  const acc = all.map(([x, y]) => {
+    const [ya, off, a, b] = access(x, y);
+    return { x, ya, off, ai: IDX[a], bi: IDX[b], ax: NAV[a][0], bx: NAV[b][0] };
+  });
+  const M = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) {
+    const A = acc[i];
+    for (let j = i + 1; j < n; j++) {
+      const B = acc[j];
+      let d;
+      if (A.ya === B.ya && A.ax === B.ax) {
+        d = A.off + B.off + Math.abs(A.x - B.x);
+      } else {
+        d = Infinity;
+        const ei = [[A.ai, A.ax], [A.bi, A.bx]], ej = [[B.ai, B.ax], [B.bi, B.bx]];
+        for (const [ii, exi] of ei) for (const [jj, exj] of ej) {
+          const v = Math.abs(A.x - exi) + D_MATRIX[ii][jj] + Math.abs(B.x - exj);
+          if (v < d) d = v;
+        }
+        d += A.off + B.off;
+      }
+      M[i * n + j] = M[j * n + i] = d;
+    }
+  }
+  return M;
+}
+
+function makeProblem(pts, depot) {
+  const n = pts.length;
+  const M = getDistanceMatrix(pts, depot);
+  const N = n + 1;
+  const total = (r) => {
+    let d = M[r[0] * N + n];
+    for (let i = 0; i < r.length - 1; i++) d += M[r[i] * N + r[i + 1]];
+    return d + M[r[r.length - 1] * N + n];
+  };
+  return { n, N, M, total };
+}
+
+/* ===== Util ===== */
+const tick = () => new Promise(r => setTimeout(r, 0));
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const range = n => Array.from({ length: n }, (_, i) => i);
+
+/* ===== Nearest Neighbor ===== */
+function runNN(P) {
+  const { n, N, M } = P;
+  const left = range(n); const route = []; let total = 0; let cur = n;
+  while (left.length) {
+    let best = Infinity, bi = -1;
+    for (let i = 0; i < left.length; i++) { const d = M[cur * N + left[i]]; if (d < best) { best = d; bi = i; } }
+    const nxt = left[bi]; route.push(nxt); total += best; cur = nxt; left.splice(bi, 1);
+  }
+  total += M[cur * N + n];
+  return { route, dist: total, hist: [] };
+}
+
+/* ===== Genetic Algorithm ===== */
+function crossoverOrder(p1, p2) {
+  const n = p1.length;
+  if (n < 2) return p1.slice();
+  let a = Math.floor(Math.random() * n), b = Math.floor(Math.random() * (n - 1));
+  if (b >= a) b++;
+  const t1 = Math.min(a, b), t2 = Math.max(a, b);
+  const child = new Array(n).fill(-1); const used = new Uint8Array(n);
+  for (let i = t1; i < t2; i++) { child[i] = p1[i]; used[p1[i]] = 1; }
+  let pos = t2;
+  for (const g of p2) if (!used[g]) { if (pos >= n) pos = 0; child[pos] = g; used[g] = 1; pos++; }
+  return child;
+}
+function mutateSwap(ind, rate) {
+  const n = ind.length;
+  for (let i = 0; i < n; i++) if (Math.random() < rate) { const j = Math.floor(Math.random() * n); [ind[i], ind[j]] = [ind[j], ind[i]]; }
+  return ind;
+}
+function tournament(pop, dist, k = 3) {
+  let best = -1;
+  const chosen = new Set();
+  while (chosen.size < Math.min(k, pop.length)) chosen.add(Math.floor(Math.random() * pop.length));
+  for (const i of chosen) if (best < 0 || dist[i] < dist[best]) best = i;
+  return pop[best];
+}
+async function runGA(P, onProgress, gens = 150, popSize = 50, rate = 0.1) {
+  const { n, total } = P;
+  let pop = Array.from({ length: popSize }, () => shuffle(range(n)));
+  let bestD = Infinity, bestR = null; const hist = [];
+  for (let g = 0; g < gens; g++) {
+    const dist = pop.map(total);
+    let mi = 0; for (let i = 1; i < dist.length; i++) if (dist[i] < dist[mi]) mi = i;
+    if (dist[mi] < bestD) { bestD = dist[mi]; bestR = pop[mi].slice(); }
+    hist.push(bestD);
+    const next = [];
+    for (let i = 0; i < popSize; i++) next.push(mutateSwap(crossoverOrder(tournament(pop, dist), tournament(pop, dist)), rate));
+    pop = next;
+    onProgress && onProgress((g + 1) / gens);
+    await tick();
+  }
+  return { route: bestR, dist: bestD, hist };
+}
+
+/* ===== Simulated Annealing ===== */
+function neighbor(r) {
+  const t = r.slice(); const n = t.length; if (n < 2) return t;
+  let a = Math.floor(Math.random() * n), b = Math.floor(Math.random() * (n - 1)); if (b >= a) b++;
+  const i = Math.min(a, b), j = Math.max(a, b);
+  if (Math.random() < 0.5) { const seg = t.slice(i, j + 1).reverse(); for (let k = 0; k < seg.length; k++) t[i + k] = seg[k]; }
+  else { [t[i], t[j]] = [t[j], t[i]]; }
+  return t;
+}
+async function runSA(P, onProgress, T0 = 1000, Tend = 1e-3, cool = 0.98, perTemp = 20) {
+  const { n, total } = P;
+  let cur = shuffle(range(n)), curD = total(cur);
+  let best = cur.slice(), bestD = curD; const hist = [];
+  const steps = Math.ceil(Math.log(Tend / T0) / Math.log(cool));
+  let T = T0, step = 0;
+  while (T > Tend) {
+    for (let k = 0; k < perTemp; k++) {
+      const nb = neighbor(cur), nd = total(nb), delta = nd - curD;
+      if (delta < 0 || Math.random() < Math.exp(-delta / T)) {
+        cur = nb; curD = nd;
+        if (curD < bestD) { best = cur.slice(); bestD = curD; }
+      }
+    }
+    hist.push(bestD); step++; T *= cool;
+    if (step % 10 === 0) { onProgress && onProgress(step / steps); await tick(); }
+  }
+  return { route: best, dist: bestD, hist };
+}
+
+/* ===== Ant Colony Optimization ===== */
+async function runACO(P, onProgress, ants = 30, iters = 100, alpha = 1, beta = 2, rho = 0.5, Q = 100) {
+  const { n, N, M, total } = P;
+  const tau = new Float64Array(N * N).fill(1);
+  const vis = new Float64Array(N * N);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (i !== j) vis[i * N + j] = 1 / (M[i * N + j] + 1e-6);
+  const W = new Float64Array(N * N);
+  let bestR = null, bestD = Infinity; const hist = [];
+  for (let it = 0; it < iters; it++) {
+    for (let k = 0; k < N * N; k++) W[k] = Math.pow(tau[k], alpha) * Math.pow(vis[k], beta);
+    const routes = [], dists = [];
+    for (let a = 0; a < ants; a++) {
+      const left = new Int32Array(n); for (let i = 0; i < n; i++) left[i] = i;
+      let cnt = n, cur = n; const route = [];
+      while (cnt > 0) {
+        const base = cur * N; let sum = 0;
+        for (let i = 0; i < cnt; i++) sum += W[base + left[i]];
+        let pick;
+        if (sum <= 0) pick = Math.floor(Math.random() * cnt);
+        else { let r = Math.random() * sum; pick = cnt - 1; for (let i = 0; i < cnt; i++) { r -= W[base + left[i]]; if (r <= 0) { pick = i; break; } } }
+        const nxt = left[pick]; left[pick] = left[cnt - 1]; cnt--;
+        route.push(nxt); cur = nxt;
+      }
+      const d = total(route); routes.push(route); dists.push(d);
+      if (d < bestD) { bestD = d; bestR = route.slice(); }
+    }
+    for (let k = 0; k < N * N; k++) tau[k] *= (1 - rho);
+    for (let a = 0; a < ants; a++) {
+      const dl = Q / (dists[a] + 1e-6); const path = [n, ...routes[a], n];
+      for (let k = 0; k < path.length - 1; k++) { tau[path[k] * N + path[k + 1]] += dl; tau[path[k + 1] * N + path[k]] += dl; }
+    }
+    hist.push(bestD);
+    onProgress && onProgress((it + 1) / iters);
+    await tick();
+  }
+  return { route: bestR, dist: bestD, hist };
+}
+
+/* ===== Path finding (untuk visualisasi) ===== */
+function dijkstraPath(src, dst) {
+  const n = LABELS.length; const dist = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
+  dist[src] = 0;
+  for (;;) {
+    let u = -1; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || u === dst) break; done[u] = true;
+    for (const [v, w] of ADJ[u]) if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; }
+  }
+  if (dist[dst] === Infinity) return null;
+  const p = [dst]; while (p[p.length - 1] !== src) p.push(prev[p[p.length - 1]]);
+  return p.reverse();
+}
+function getPath(p1, p2) {
+  const [x1, y1] = p1, [x2, y2] = p2;
+  const [ya1, , a1, b1] = access(x1, y1), [ya2, , a2, b2] = access(x2, y2);
+  const axi = NAV[a1][0], bxi = NAV[b1][0], axj = NAV[a2][0], bxj = NAV[b2][0];
+  if (ya1 === ya2 && axi === axj) return [[x1, y1], [x1, ya1], [x2, ya1], [x2, y2]];
+  let bestD = Infinity, bestPath = [];
+  for (const [ei, exi] of [[a1, axi], [b1, bxi]]) for (const [ej, exj] of [[a2, axj], [b2, bxj]]) {
+    const d = Math.abs(x1 - exi) + D_MATRIX[IDX[ei]][IDX[ej]] + Math.abs(x2 - exj);
+    if (d < bestD) {
+      bestD = d;
+      const nodes = dijkstraPath(IDX[ei], IDX[ej]); if (!nodes) continue;
+      const path = [[x1, y1], [x1, ya1], [exi, ya1]];
+      const has = (pt) => path.some(q => q[0] === pt[0] && q[1] === pt[1]);
+      for (const nd of nodes) { const pt = NAV[LABELS[nd]]; if (!has(pt)) path.push([pt[0], pt[1]]); }
+      if (!has([exj, ya2])) path.push([exj, ya2]);
+      path.push([x2, ya2]); path.push([x2, y2]);
+      bestPath = path;
+    }
+  }
+  return bestPath;
+}
+
+/* ===== UI ===== */
+const $=s=>document.querySelector(s);
+const SN={};STORAGE_RAW.forEach(([n,x,y])=>SN[n]=[x,y]);
+const ALL=STORAGE_RAW.map(s=>s[0]);
+const fmt=n=>{const [a,b,c]=n.split('-');return a+'-'+(+b)+'-'+c};
+const state={all:false,list:[]};
+const BACK='<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#000" stroke="#777" stroke-width=".5"/><path d="M28 12l-12 12 12 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+$('#lb').innerHTML=BACK;$('#rb').innerHTML=BACK;
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0)}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* --- Halaman utama --- */
+function renderMain(){
+  const has=state.all||state.list.length>0;
+  $('#selwrap').style.display=has?'block':'none';
+  if(!has)return;
+  if(state.all){$('#sellbl').innerHTML='<span class="allx">Storage yang harus dikunjungi: All storage <a id="rst">reset</a></span>';$('.sel').style.display='none';$('#rst').onclick=()=>{state.all=false;renderMain()};}
+  else{$('#sellbl').textContent='Storage yang harus dikunjungi:';$('.sel').style.display='block';
+    $('#chips').innerHTML=state.list.map((n,i)=>`<div class="chip">${fmt(n)}<button data-i="${i}" aria-label="Hapus ${fmt(n)}"></button></div>`).join('');}
+}
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.list.splice(+b.dataset.i,1);renderMain()};
+function say(t){$('#msg').textContent=t||''}
+function addManual(){
+  const l=$('#f1').value.trim().toUpperCase();
+  if(l==='*'){state.all=true;state.list=[];['f1','f2','f3'].forEach(i=>$('#'+i).value='');say('');renderMain();return}
+  const a=parseInt($('#f2').value,10),c=$('#f3').value.trim();
+  if(!/^[A-R]$/.test(l)||!(a>=1&&a<=24)||!/^1[1-3]$/.test(c)){say('Format tidak valid. Gunakan huruf A–R, lorong 01–24, dan level 11–13.');return}
+  const name=l+'-'+String(a).padStart(2,'0')+'-'+c;
+  if(!SN[name]){say('Storage '+fmt(name)+' tidak ada di lantai 1.');return}
+  if(state.all){state.all=false;state.list=[]}
+  if(state.list.includes(name)){say('Storage '+fmt(name)+' sudah ditambahkan.');return}
+  state.list.push(name);say('');['f1','f2','f3'].forEach(i=>$('#'+i).value='');$('#f1').focus();renderMain();
+}
+$('#add').onclick=addManual;
+['f1','f2','f3'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')addManual()}));
+
+/* --- Gambar denah (dipakai halaman layout & hasil) --- */
+const KX=1.87,KY=0.575,PX=62,PY=34,W=1280,H=940;
+const X=x=>PX+(x-66)*KX,Y=y=>PY+(1471-y)*KY;
+function baseSVG(){
+  let s='';
+  const ys=[...new Set(LABELS.map(l=>NAV[l][1]))];
+  ys.forEach(y=>{const x2=LABELS.some(l=>l.startsWith('RC')&&NAV[l][1]===y)?686:403;s+=`<line x1="${X(66)}" x2="${X(x2)}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--dash)" stroke-dasharray="5 3"/>`});
+  [['LC',66],['CC',403],['RC',686]].forEach(([g,x])=>{const ls=LABELS.filter(l=>l.startsWith(g)).map(l=>NAV[l][1]);s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(Math.max(...ls))}" y2="${Y(Math.min(...ls))}" stroke="var(--dash)" stroke-dasharray="5 3"/>`});
+  LABELS.forEach(l=>{const [x,y]=NAV[l],g=l.slice(0,2);s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="2.6" fill="var(--dash)"/><text x="${X(x)+(g==='LC'?-7:7)}" y="${Y(y)-3}" font-size="7" text-anchor="${g==='LC'?'end':'start'}" fill="var(--dash)">${l}</text>`});
+  return s;
+}
+const BASE=baseSVG();
+const BW=27,BH=17.4;
+const rectOf=(x,y)=>`x="${(X(x)-BW/2).toFixed(1)}" y="${(Y(y)-BH/2).toFixed(1)}" width="${BW}" height="${BH}" rx="2"`;
+const depotEl=()=>{const [x,y]=NAV['CC-08'];return `<rect x="${X(x)-9}" y="${Y(y)-9}" width="18" height="18" rx="2" fill="var(--green)"/>`};
+
+/* --- Halaman layout --- */
+let tmp=new Set(),tmpOrder=[];
+function openLayout(){
+  tmpOrder=state.all?ALL.slice():state.list.slice();tmp=new Set(tmpOrder);
+  let s=`<svg viewBox="0 0 ${W} ${H}">${BASE}`;
+  STORAGE_RAW.forEach(([n,x,y])=>{s+=`<g class="sb" data-n="${n}"><rect ${rectOf(x,y)} fill="${tmp.has(n)?'var(--red)':'var(--block)'}"/><text x="${X(x)}" y="${Y(y)+2.3}" font-size="6.5" text-anchor="middle" fill="${tmp.has(n)?'#000':'var(--fg)'}">${fmt(n)}</text></g>`});
+  s+=depotEl()+'</svg>';
+  $('#lstage').innerHTML=s;count();show('v-lay');
+}
+const count=()=>$('#lcnt').textContent=tmp.size+' storage dipilih';
+$('#lstage').onclick=e=>{
+  const g=e.target.closest('.sb');if(!g)return;const n=g.dataset.n;
+  if(tmp.has(n)){tmp.delete(n);tmpOrder=tmpOrder.filter(k=>k!==n)}else{tmp.add(n);tmpOrder.push(n)}
+  g.firstChild.setAttribute('fill',tmp.has(n)?'var(--red)':'var(--block)');g.lastChild.setAttribute('fill',tmp.has(n)?'#000':'var(--fg)');count();
+};
+$('#lay').onclick=openLayout;$('#lb').onclick=()=>show('v-main');
+$('#lok').onclick=()=>{
+  if(tmpOrder.length===ALL.length){state.all=true;state.list=[]}else{state.all=false;state.list=tmpOrder.slice()}
+  say('');renderMain();show('v-main');
+};
+
+/* --- Generate --- */
+let RES=null,PROB=null,NAMES=[];
+const ALGS=[['awal','Rute Awal'],['nn','NN'],['ga','GA'],['sa','SA'],['aco','ACO']];
+const FULL={ga:'Genetic Algorithm',sa:'Simulated Annealing',aco:'Ant Colony Optimization'};
+const XL={ga:'Generasi',sa:'Langkah Pendinginan',aco:'Iterasi'},COL={ga:'#1f77b4',sa:'#2ca02c',aco:'#ff7f0e'};
+async function generate(){
+  NAMES=state.all?ALL.slice():state.list.slice();
+  $('#ov').classList.add('on');$('#ovb').style.width='0';
+  const pts=NAMES.map(n=>SN[n]),depot=NAV['CC-08'];
+  const set=(t,p)=>{$('#ovt').textContent=t;$('#ovb').style.width=(p*100).toFixed(0)+'%'};
+  set('Menyiapkan matriks jarak…',0);await tick();
+  PROB=makeProblem(pts,depot);
+  const ra=range(PROB.n);RES={awal:{route:ra,dist:PROB.total(ra),hist:[]}};
+  RES.nn=runNN(PROB);
+  const steps=[['ga','Genetic Algorithm',runGA],['sa','Simulated Annealing',runSA],['aco','Ant Colony Optimization',runACO]];
+  for(let i=0;i<3;i++){const [k,t,f]=steps[i];set(t+'…',(i+.0)/3);RES[k]=await f(PROB,p=>set(t+'… '+Math.round(p*100)+'%',(i+p)/3));}
+  $('#ov').classList.remove('on');
+  PATHS={};buildTabs();showTab('awal');show('v-res');
+}
+$('#gen').onclick=generate;$('#rb').onclick=()=>show('v-main');
+function buildTabs(){$('#tabs').innerHTML=ALGS.map(([k,t])=>`<button class="tab" data-k="${k}">${t}</button>`).join('')}
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b)showTab(b.dataset.k)};
+
+/* --- Halaman hasil --- */
+let PATHS={};
+function pathsFor(k){
+  if(PATHS[k])return PATHS[k];
+  const r=RES[k].route,depot=NAV['CC-08'];
+  const c=[depot,...r.map(i=>SN[NAMES[i]]),depot];let d='',arr='';
+  for(let i=0;i<c.length-1;i++){
+    let p=getPath(c[i],c[i+1]);if(!p.length)p=[c[i],[c[i+1][0],c[i][1]],c[i+1]];
+    const q=p.map(([x,y])=>[X(x),Y(y)]);
+    d+='M'+q.map(a=>a[0].toFixed(1)+','+a[1].toFixed(1)).join('L');
+    for(let j=0;j<q.length-1;j++){const dx=q[j+1][0]-q[j][0],dy=q[j+1][1]-q[j][1],L=Math.hypot(dx,dy);
+      if(L>34){const ux=dx/L,uy=dy/L,mx=(q[j][0]+q[j+1][0])/2,my=(q[j][1]+q[j+1][1])/2;
+        arr+=`M${(mx+ux*5).toFixed(1)},${(my+uy*5).toFixed(1)}L${(mx-ux*3-uy*4).toFixed(1)},${(my-uy*3+ux*4).toFixed(1)}L${(mx-ux*3+uy*4).toFixed(1)},${(my-uy*3-ux*4).toFixed(1)}Z`}}
+  }
+  return PATHS[k]={d,arr};
+}
+function showTab(k){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const R=RES[k],{d,arr}=pathsFor(k),pos={};R.route.forEach((id,i)=>pos[id]=i+1);
+  const vis={};NAMES.forEach((n,i)=>vis[n]=pos[i]);
+  let s=`<svg viewBox="0 0 ${W} ${H}">${BASE}`;
+  STORAGE_RAW.forEach(([n,x,y])=>{if(!vis[n])s+=`<rect ${rectOf(x,y)} fill="var(--block)"/><text x="${X(x)}" y="${Y(y)+2.3}" font-size="6.5" text-anchor="middle" fill="var(--fg)">${fmt(n)}</text>`});
+  s+=`<path d="${d}" fill="none" stroke="#0062ff" stroke-width="3" stroke-linejoin="round" opacity=".92"/><path d="${arr}" fill="#fff" stroke="#0062ff" stroke-width=".8"/>`;
+  STORAGE_RAW.forEach(([n,x,y])=>{if(vis[n]){const bx=X(x)-BW/2,by=Y(y)-BH/2;
+    s+=`<rect ${rectOf(x,y)} fill="var(--block)"/><text x="${X(x)}" y="${by+6.4}" font-size="6.5" font-weight="500" text-anchor="middle" fill="var(--red)">${fmt(n)}</text><rect x="${bx}" y="${by+8.2}" width="${BW}" height="9.2" rx="2" fill="var(--red)"/><text x="${X(x)}" y="${by+15.2}" font-size="${String(vis[n]).length>2?5.5:7.5}" font-weight="700" text-anchor="middle" fill="#fff">${vis[n]}</text>`}});
+  s+=depotEl()+'</svg>';
+  const sv=k==='awal'?'':`<p>Penghematan dari rute awal: ${((RES.awal.dist-R.dist)/RES.awal.dist*100).toFixed(2)}%</p>`;
+  s+=`<div class="info"><p>Total jarak: ${R.dist.toFixed(2)} m</p>${sv}<p>Urutan kunjungan:</p><div class="ic">${R.route.map((id,i)=>`<span><b>${i+1}</b>${fmt(NAMES[id])}</span>`).join('')}</div></div>`;
+  $('#rstage').innerHTML=s;
+  $('#chart').innerHTML=R.hist.length?chart(k,R):'';
+}
+
+/* --- Grafik konvergensi (gaya matplotlib) --- */
+function nice(lo,hi,n){const span=hi-lo||1,raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,st=(f<1.5?1:f<3?2:f<7?5:10)*p;const t=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)t.push(+v.toFixed(6));return t}
+function chart(k,R){
+  const w=1146,h=760,L=130,Rr=w-30,T=20,B=h-80,hs=R.hist,n=hs.length;
+  let lo=Math.min(...hs),hi=Math.max(...hs);if(hi===lo){hi+=1;lo-=1}
+  const pad=(hi-lo)*.05;lo-=pad;hi+=pad;
+  const x0=1-(n-1)*.05,x1=n+(n-1)*.05||2;
+  const sx=v=>L+(v-x0)/(x1-x0)*(Rr-L),sy=v=>B-(v-lo)/(hi-lo)*(B-T);
+  let s=`<svg viewBox="0 0 ${w} ${h}"><rect x="${L}" y="${T}" width="${Rr-L}" height="${B-T}" fill="none" stroke="var(--fg)"/>`;
+  nice(lo,hi,6).forEach(v=>{s+=`<line x1="${L}" x2="${Rr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--grid)" stroke-dasharray="6 4"/><text x="${L-10}" y="${sy(v)+6}" text-anchor="end" font-size="22">${v}</text>`});
+  nice(x0,x1,7).forEach(v=>{s+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${B}" stroke="var(--grid)" stroke-dasharray="6 4"/><text x="${sx(v)}" y="${B+30}" text-anchor="middle" font-size="22">${v}</text>`});
+  s+=`<polyline fill="none" stroke="${COL[k]}" stroke-width="3" points="${hs.map((v,i)=>sx(i+1).toFixed(1)+','+sy(v).toFixed(1)).join(' ')}"/>`;
+  s+=`<line x1="${L}" x2="${Rr}" y1="${sy(R.dist)}" y2="${sy(R.dist)}" stroke="#d62728" stroke-width="2.5" stroke-dasharray="9 6"/>`;
+  const lx=Rr-300,ly=T+14;
+  s+=`<rect x="${lx}" y="${ly}" width="285" height="76" rx="6" fill="var(--bg)" stroke="var(--grid)"/><line x1="${lx+14}" x2="${lx+58}" y1="${ly+24}" y2="${ly+24}" stroke="${COL[k]}" stroke-width="3.5"/><text x="${lx+72}" y="${ly+31}" font-size="21">Best Distance</text><line x1="${lx+14}" x2="${lx+58}" y1="${ly+54}" y2="${ly+54}" stroke="#d62728" stroke-width="3" stroke-dasharray="9 6"/><text x="${lx+72}" y="${ly+61}" font-size="21">Min: ${R.dist.toFixed(2)} m</text>`;
+  s+=`<text x="${(L+Rr)/2}" y="${h-18}" text-anchor="middle" font-size="26">${XL[k]}</text><text transform="translate(34 ${(T+B)/2}) rotate(-90)" text-anchor="middle" font-size="26">Total Jarak (meter)</text></svg>`;
+  return `<h2>Grafik Konvergensi ${FULL[k]}</h2>`+s;
+}
+</script>
+</body>
+</html>
